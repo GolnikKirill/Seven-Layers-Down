@@ -41,6 +41,7 @@ var all_artifacts_pool: Array[ArtifactBase] = []
 var _inventory_overlay: UniversalInventory = null
 var _pause_menu_overlay: PauseMenu = null
 var _options_overlay: CanvasLayer = null
+var _rules_overlay: CanvasLayer = null
 
 func _ready() -> void:
 	_load_artifacts_pool("res://src/objects/battle/artifacts/items/")
@@ -133,6 +134,9 @@ func init_starting_cards() -> void:
 	# Перемешиваем колоду перед стартом
 	active_deck_data.shuffle()
 	is_game_initialized = true
+	#var test_art: ArtifactBase = load("res://src/objects/battle/artifacts/items/metronome.tres")
+	#if test_art and not player_artifacts.has(test_art):
+		#player_artifacts.append(test_art)
 
 ## Сбрасывает прогресс текущего забега при смерти или старте новой игры.
 func reset_run() -> void:
@@ -160,6 +164,9 @@ func reset_run() -> void:
 	visited_chests.clear()
 	visited_forges.clear()
 	total_upgrade_charges = 0
+	
+
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Открытие/закрытие по клавише Esc на ПК или кнопке "Назад" на смартфоне
@@ -204,3 +211,12 @@ func close_settings() -> void:
 	if _options_overlay and is_instance_valid(_options_overlay):
 		_options_overlay.queue_free()
 	_options_overlay = null
+
+func toggle_rules() -> void:
+	if _rules_overlay and is_instance_valid(_rules_overlay):
+		_rules_overlay.queue_free()
+		_rules_overlay = null
+		return
+
+	_rules_overlay = load(FilePath.RULES_CHEAT_SHEET).instantiate()
+	get_tree().root.add_child(_rules_overlay)

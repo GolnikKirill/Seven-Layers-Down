@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ArtifactMetronome" load_steps=2 format=3 uid="uid://cueaii76jy7qf"]
+
+[ext_resource type="Script" uid="uid://dtd2e75t1jbja" path="res://src/objects/battle/artifacts/items/scripts/artifact_metronome.gd" id="1_0f82y"]
+
+[resource]
+script = ExtResource("1_0f82y")
+id = "metronome"
+title = "Метроном Бездны"
+description = "Попадание по шкале в тайминг даст бонус +20% к АТАКЕ и -20% при промахе"
+metadata/_custom_type_script = "uid://dtd2e75t1jbja"

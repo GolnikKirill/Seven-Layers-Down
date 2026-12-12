@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ArtifactChaosPendulum" load_steps=2 format=3 uid="uid://p3pnwu3r5c8r"]
+
+[ext_resource type="Script" uid="uid://bsh34lyah6p2p" path="res://src/objects/battle/artifacts/items/scripts/artifact_chaos_pendulum.gd" id="1_3ptnb"]
+
+[resource]
+script = ExtResource("1_3ptnb")
+id = "chaos_pendulum"
+title = "Маятник Хаоса"
+description = "Увеличивает диапозон отката проклятия с 50-100% до 25-125%"
+metadata/_custom_type_script = "uid://bsh34lyah6p2p"

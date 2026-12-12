@@ -35,3 +35,12 @@ func on_player_defended(_player: Player, _attacker: Enemy, _damage_taken: int) -
 ## [param _dead_enemy]: побежденный враг.
 func on_enemy_killed(_player: Player, _dead_enemy: Enemy) -> void:
 	pass
+	
+## Вызывается при использовании карты Проклятия.
+## Позволяет артефакту изменить величину отката (backlash) и/или применить эффект к игроку.
+func on_curse_used(_player: Player, current_backlash: float) -> float:
+	return current_backlash
+
+## Вызывается в начале каждого боя после загрузки колоды в CardManager.
+func on_battle_start(_card_manager: CardManager) -> void:
+	pass

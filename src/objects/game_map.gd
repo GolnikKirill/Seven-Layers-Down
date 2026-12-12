@@ -189,13 +189,9 @@ func _on_room_pressed(scene_path: String, room_number: int, tier: int = 1, min_l
 			var charges = randi_range(BalanceConfig.FORGE_CHARGES_MIN, BalanceConfig.FORGE_CHARGES_MAX)
 			DataManager.total_upgrade_charges += charges
 			DataManager.visited_forges.append(room_number)
-		if room_number >= DataManager.unlocked_level:
-			DataManager.unlocked_level = room_number + 1
 		
 	if scene_path == FilePath.CHEST:
-		DataManager.visited_chests.append(room_number)
-		if room_number >= DataManager.unlocked_level:
-			DataManager.unlocked_level = room_number + 1
+		pass
 		
 	MusicManager.fade_out_and_stop(1.0)
 	await SceneTransition.change_scene(scene_path)

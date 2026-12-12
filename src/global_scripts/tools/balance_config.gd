@@ -15,10 +15,10 @@ const PLAYER_ATK_PER_LVL_MULT: float = 1.06 # +6% силы карт за уро�
 const PLAYER_LEVELUP_HEAL_RATIO: float = 0.20 # Лечение при взятии уровня (20% от макс. ХП)
 
 # --- 3. СТАРТОВАЯ КОЛОДА ---
-const START_CARD_WEAK_MIN: int = 20
-const START_CARD_WEAK_MAX: int = 23
-const START_CARD_STRONG_MIN: int = 26
-const START_CARD_STRONG_MAX: int = 28
+const START_CARD_WEAK_MIN: int = 19
+const START_CARD_WEAK_MAX: int = 21
+const START_CARD_STRONG_MIN: int = 22
+const START_CARD_STRONG_MAX: int = 25
 const START_HEAL_MIN: int = 3
 const START_HEAL_MAX: int = 6
 const START_CURSE_MIN: int = 6
@@ -38,6 +38,8 @@ const CURSE_BACKLASH_MAX: float = 1.00      # Максимальный отка�
 # --- 6. НАСТРОЙКИ КОМНАТ КАРТЫ И КУЗНИЦЫ ---
 const FORGE_CHARGES_MIN: int = 2
 const FORGE_CHARGES_MAX: int = 4
+const FORGE_COMBAT_UPGRADE_BONUS: int = 5
+const FORGE_UTILITY_UPGRADE_BONUS: int = 2
 
 ## Параметры боевых комнат: [tier, min_lvl, max_lvl, min_enemies, max_enemies]
 const ROOM_ENCOUNTER_CONFIG: Dictionary = {
@@ -47,7 +49,7 @@ const ROOM_ENCOUNTER_CONFIG: Dictionary = {
 	5:[1,3,4,2,3],
 	7:[2,1,2,1,1],
 	9:[2,1,2,2,2],
-	11:[2,2,3,2,2],
+	11:[2,3,3,2,2],
 }
 
 ## Возвращает параметры боя для указанной комнаты (или дефолтные 1-го тира).

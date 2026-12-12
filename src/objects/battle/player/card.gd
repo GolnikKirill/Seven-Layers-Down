@@ -134,3 +134,17 @@ func move_card_down():
 	card_tween.tween_property(self, "position:y", start_y, 0.5)\
 	.set_trans(Tween.TRANS_CUBIC)\
 	.set_ease(Tween.EASE_OUT)
+
+var is_temporary: bool = false
+
+## Помечает карту как временную (созданную в бою) и запускает мягкое свечение.
+func mark_as_temporary() -> void:
+	is_temporary = true
+	if not cardRect:
+		return
+		
+	var glow_tween = create_tween().set_loops()
+	glow_tween.tween_property(cardRect, "modulate", Color(1.25, 1.05, 1.45), 0.9)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	glow_tween.tween_property(cardRect, "modulate", Color(1.0, 1.0, 1.0), 0.9)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

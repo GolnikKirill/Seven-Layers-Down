@@ -10,6 +10,10 @@ class_name Enemy
 @onready var act_rect: TextureRect = $TurnData/Act
 @onready var element_rect: TextureRect = $TurnData/Element 
 @onready var power_rect: Label = $TurnData/Act/Power 
+@onready var next_turn_data: HBoxContainer = $NextTurnData
+@onready var next_act_rect: TextureRect = $NextTurnData/Act
+@onready var next_element_rect: TextureRect = $NextTurnData/Element
+@onready var next_power_rect: Label =$NextTurnData/Act/Power
 
 @onready var HP: Label = $HPBackground/HP
 @onready var HP_bar: ColorRect = $HPBackground/HPBar
@@ -94,7 +98,13 @@ var default_HP_bar_size_x: float = 0.0
 var is_alive: bool = true
 var is_cursed: bool = false
 var current_curse_amount: float = 0.0
+var effectiveness_label: Label = null
 var move_set: Array[Attack]
+
+var current_step_index: int = 0
+var current_is_attacking: bool = false # true = враг АТАКУЕТ в этот ход, false = ЗАЩИЩАЕТСЯ
+var next_is_attacking: bool = true     # что враг будет делать на СЛЕДУЮЩИЙ ход
+var requires_timing_minigame: bool = false
 
 func _ready() -> void:
 	if sfx_player:
@@ -106,6 +116,7 @@ func _ready() -> void:
 	
 	_update_graphics()
 	_init_move_set()
+	init_random_intents()
 	update_enemy_health(true)
 	update_level()
 	width = size.x
@@ -144,7 +155,7 @@ func take_damage(damage: float, is_crit: bool = false) -> void:
 			parry_player.play()
 
 # Накладывает проклятие на врага на текущий ход.
-func apply_curse(amount: float, current_turn: int) -> void:
+func apply_curse(amount: float, _current_turn: int = 0) -> void:
 	is_cursed = true
 	current_curse_amount += amount
 	
@@ -152,8 +163,7 @@ func apply_curse(amount: float, current_turn: int) -> void:
 	for step in move_set:
 		step.damage = max(0.0, step.damage - amount)
 		
-	var current_step = move_set[current_turn % move_set.size()]
-	update_turn_data(current_step, current_turn)
+	_refresh_intent_ui()
 	if power_rect:
 		power_rect.add_theme_color_override("font_color", Color("#c85aff"))
 		
@@ -164,13 +174,11 @@ func apply_curse(amount: float, current_turn: int) -> void:
 	enemy_rect.modulate = Color(1.4, 0.4, 2.2, 1.0)
 	damage_tween.tween_property(enemy_rect, "modulate", Color.WHITE, 0.3)
 
-
 ## Снимает эффект проклятия с врага в конце раунда и возвращает обычный цвет цифры.
-func clear_curse(current_turn: int) -> void:
+func clear_curse(_current_turn: int = 0) -> void:
 	if not is_cursed:
 		return
 		
-	# Возвращаем исходную силу всем действиям врага
 	for step in move_set:
 		step.damage += current_curse_amount
 		
@@ -178,11 +186,10 @@ func clear_curse(current_turn: int) -> void:
 	current_curse_amount = 0.0
 	
 	if power_rect:
-		power_rect.remove_theme_color_override("font_color") # Возвращаем стандартный белый цвет
+		power_rect.remove_theme_color_override("font_color")
 		
 	if is_alive:
-		var current_step = move_set[current_turn % move_set.size()]
-		update_turn_data(current_step, current_turn)
+		_refresh_intent_ui()
 
 func death() -> void:
 	is_alive = false
@@ -190,6 +197,9 @@ func death() -> void:
 		idle_tween.kill()
 	if turn_data:
 		turn_data.visible = false
+	if next_turn_data:
+		next_turn_data.visible = false
+	hide_element_hint()
 
 	var death_tween = create_tween().set_parallel(true)
 	death_tween.tween_property(enemy_rect, "scale", Vector2(1.2, 0.1), 0.4).set_trans(Tween.TRANS_QUAD)
@@ -410,8 +420,117 @@ func set_exhausted_status(exhausted: bool) -> void:
 	if exhausted:
 		var target_color = Color(0.4, 0.4, 0.4, 1.0) 
 		exhausted_tween.tween_property(enemy_rect, "modulate", target_color, 0.3)
+		hide_element_hint()
 	else:
 		exhausted_tween.tween_property(enemy_rect, "modulate", Color.WHITE, 0.3)
 
+
+
 func _init_move_set() -> void:
 	pass
+
+## Инициализирует случайное стартовое намерение врага в начале боя,
+## но гарантирует строгое чередование (Атака <-> Защита) в дальнейшем.
+func init_random_intents() -> void:
+	if move_set.is_empty():
+		return
+	current_step_index = randi() % move_set.size()
+	current_is_attacking = (randf() < 0.5) # 50% шанс начать с атаки, 50% — с защиты
+	next_is_attacking = not current_is_attacking # Следующий ход строго противоположный!
+	_refresh_intent_ui()
+
+## Сдвигает намерения врага на следующий ход со строгим чередованием стойки.
+func advance_intent() -> void:
+	if move_set.is_empty():
+		return
+	current_step_index = (current_step_index + 1) % move_set.size()
+	current_is_attacking = next_is_attacking
+	next_is_attacking = not current_is_attacking # Никаких повторов стойки подряд!
+	_refresh_intent_ui()
+
+## Обновляет отображение ТЕКУЩЕГО (TurnData) и СЛЕДУЮЩЕГО (NextTurnData) намерения врага.
+func _refresh_intent_ui() -> void:
+	if not is_alive or move_set.is_empty():
+		return
+		
+	var cur_step: Attack = move_set[current_step_index]
+	var next_idx: int = (current_step_index + 1) % move_set.size()
+	var next_step: Attack = move_set[next_idx]
+	
+	# 1. Обновляем ТЕКУЩЕЕ намерение (1 = меч, 0 = щит)
+	update_turn_data(cur_step, 1 if current_is_attacking else 0)
+	
+	# 2. Обновляем предпросмотр СЛЕДУЮЩЕГО намерения в NextTurnData
+	if next_act_rect:
+		var act_path: String = FilePath.ICON_SWORD if next_is_attacking else FilePath.ICON_SHIELD
+		if ResourceLoader.exists(act_path):
+			next_act_rect.texture = load(act_path)
+			
+	if next_element_rect:
+		var el_name: String = GlobalTools.ElementType.keys()[next_step.element]
+		var el_path: String = FilePath.DIR_ELEMENT + el_name + ".png"
+		if ResourceLoader.exists(el_path):
+			next_element_rect.texture = load(el_path)
+			
+	if next_power_rect:
+		next_power_rect.text = "%.0f" % next_step.damage
+
+## Показывает или скрывает подсказку множителя стихии относительно выбранной игроком карты.
+func show_element_hint(card: Card) -> void:
+	if not is_alive or is_turn_taken or move_set.is_empty():
+		hide_element_hint()
+		return
+		
+	# Если карта не выбрана или это карта Лечения/Проклятия — прячем подсказку
+	if not card or card.element == GlobalTools.ElementType.Life or card.element == GlobalTools.ElementType.Curse:
+		hide_element_hint()
+		return
+		
+	# Создаем метку программно при первом вызове
+	if not effectiveness_label:
+		effectiveness_label = Label.new()
+		effectiveness_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		effectiveness_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		effectiveness_label.add_theme_color_override("font_outline_color", Color.BLACK)
+		effectiveness_label.add_theme_constant_override("outline_size", 4)
+		effectiveness_label.add_theme_font_size_override("font_size", 20)
+		add_child(effectiveness_label)
+		# Размещаем над иконками намерения (подправьте смещение при необходимости)
+		effectiveness_label.position = turn_data.position + Vector2(40, 40)
+		effectiveness_label.size = Vector2(turn_data.size.x, 20)
+		
+	var cur_step: Attack = move_set[current_step_index]
+	var mult: float = 1.0
+	
+	# Считаем множитель в зависимости от того, кто атакует в этот ход
+	if current_is_attacking:
+		# Враг атакует -> игрок защищается (стихия врага против стихии карты)
+		mult = GlobalTools.check_element_multiplier(cur_step.element, card.element)
+		# Для защиты игрока выгодно, когда множитель атаки врага МАЛЕНЬКИЙ (0.7x)
+		if mult < 1.0:
+			effectiveness_label.text = "▲ БЛОК"
+			effectiveness_label.add_theme_color_override("font_color", Color("#39ff5a"))
+		elif mult > 1.0:
+			effectiveness_label.text = "▼ ПРОБИТИЕ"
+			effectiveness_label.add_theme_color_override("font_color", Color("#ff4747"))
+		else:
+			effectiveness_label.text = "• 80%"
+			effectiveness_label.add_theme_color_override("font_color", Color("#cccccc"))
+	else:
+		# Враг защищается -> игрок атакует (стихия карты против стихии врага)
+		mult = GlobalTools.check_element_multiplier(card.element, cur_step.element)
+		if mult > 1.0:
+			effectiveness_label.text = "▲ 1.5x"
+			effectiveness_label.add_theme_color_override("font_color", Color("#39ff5a"))
+		elif mult < 1.0:
+			effectiveness_label.text = "▼ 0.7x"
+			effectiveness_label.add_theme_color_override("font_color", Color("#ff4747"))
+		else:
+			effectiveness_label.text = "• 1.0x"
+			effectiveness_label.add_theme_color_override("font_color", Color("#cccccc"))
+			
+	effectiveness_label.visible = true
+
+func hide_element_hint() -> void:
+	if effectiveness_label:
+		effectiveness_label.visible = false

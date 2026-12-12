@@ -1,0 +1,82 @@
+[gd_scene load_steps=4 format=3 uid="uid://cqbar57slx0o4"]
+
+[ext_resource type="Script" uid="uid://dfamgj2hnsfo0" path="res://src/objects/battle/timing_bar.gd" id="1_otix7"]
+[ext_resource type="AudioStream" uid="uid://c5kugwq602paf" path="res://src/sounds/attack/clap.mp3" id="2_qifbl"]
+[ext_resource type="AudioStream" uid="uid://q4j381nbtdt" path="res://src/sounds/attack/miss.mp3" id="3_3hlpq"]
+
+[node name="TimingBar" type="Control"]
+custom_minimum_size = Vector2(300, 42)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+script = ExtResource("1_otix7")
+hit_sound = ExtResource("2_qifbl")
+miss_sound = ExtResource("3_3hlpq")
+
+[node name="Frame" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TrackBG" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0588235, 0.0431373, 0.101961, 1)
+
+[node name="SweetSpotGlow" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 99.0
+offset_top = 4.0
+offset_right = 165.0
+offset_bottom = 38.0
+color = Color(0.223529, 1, 0.352941, 0.266667)
+
+[node name="TargetZone" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 105.0
+offset_top = 4.0
+offset_right = 159.0
+offset_bottom = 38.0
+color = Color(0.223529, 1, 0.352941, 1)
+
+[node name="CenterTick" type="ColorRect" parent="."]
+layout_mode = 0
+offset_top = 4.0
+offset_right = 2.0
+offset_bottom = 38.0
+color = Color(1, 1, 1, 0.666667)
+
+[node name="CursorTrail" type="ColorRect" parent="."]
+layout_mode = 0
+offset_top = 4.0
+offset_right = 18.0
+offset_bottom = 38.0
+color = Color(1, 1, 1, 0.266667)
+
+[node name="Cursor" type="ColorRect" parent="."]
+layout_mode = 0
+offset_top = 2.0
+offset_right = 5.0
+offset_bottom = 40.0
+
+[node name="HintLabel" type="Label" parent="."]
+layout_mode = 0
+offset_top = -30.0
+offset_right = 300.0
+offset_bottom = -4.0
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 25
+text = "ПАРИРУЙ!"
+horizontal_alignment = 1

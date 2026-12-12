@@ -118,3 +118,7 @@ func _on_quit_pressed() -> void:
 	MusicManager.fade_out_and_stop(1.0)
 	await SceneTransition.quit_game()
 	get_tree().quit()
+
+
+func _on_help_button_pressed() -> void:
+	DataManager.toggle_rules()

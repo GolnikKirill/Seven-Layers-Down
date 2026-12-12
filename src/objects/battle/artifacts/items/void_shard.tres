@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ArtifactVoidShard" load_steps=2 format=3 uid="uid://bdayw0wlva17y"]
+
+[ext_resource type="Script" uid="uid://2grmkn1e7tou" path="res://src/objects/battle/artifacts/items/scripts/artifact_void_shard.gd" id="1_330sk"]
+
+[resource]
+script = ExtResource("1_330sk")
+id = "void_shard"
+title = "Осколок Пустоты"
+description = "Усиливает временные карты и слегка лечит игрока при розыгрыше временной карты или Проклятия"
+metadata/_custom_type_script = "uid://2grmkn1e7tou"

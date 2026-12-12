@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ArtifactChaosOrb" load_steps=2 format=3 uid="uid://cyc2257hgapl1"]
+
+[ext_resource type="Script" uid="uid://d1upxyag23xcw" path="res://src/objects/battle/artifacts/items/scripts/artifact_chaos_orb.gd" id="1_vh5m0"]
+
+[resource]
+script = ExtResource("1_vh5m0")
+id = "chaos_orb"
+title = "Сфера Хаоса"
+description = "В начале каждого боя добавляет в боевую колоду 1 мощную карту и 1 слабую карту"
+metadata/_custom_type_script = "uid://d1upxyag23xcw"

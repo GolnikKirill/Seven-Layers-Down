@@ -118,5 +118,12 @@ func _on_confirm_pressed() -> void:
 	
 	DataManager.active_deck_data.append(generated_rewards[selected_index])
 	
+	# Помечаем сундук пройденным только после того, как награда забрана!
+	var room_num: int = DataManager.battle_room_number
+	if not room_num in DataManager.visited_chests:
+		DataManager.visited_chests.append(room_num)
+	if room_num >= DataManager.unlocked_level:
+		DataManager.unlocked_level = room_num + 1
+		
 	MusicManager.fade_out_and_stop(0.6)
 	await SceneTransition.change_scene(FilePath.GAME_MAP)

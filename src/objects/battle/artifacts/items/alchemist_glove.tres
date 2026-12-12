@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ArtifactAlchemistGlove" load_steps=2 format=3 uid="uid://c7a6g7cqclixy"]
+
+[ext_resource type="Script" uid="uid://c1gdhp1l8db1f" path="res://src/objects/battle/artifacts/items/scripts/artifact_alchemist_glove.gd" id="1_a2cw2"]
+
+[resource]
+script = ExtResource("1_a2cw2")
+id = "alchemist_glove"
+title = "Перчатка Алхимика"
+description = "Сброс карты увеличивает следующую атаку на +4"
+metadata/_custom_type_script = "uid://c1gdhp1l8db1f"

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ArtifactOverflowChalice" load_steps=2 format=3 uid="uid://clglkodfpgry"]
+
+[ext_resource type="Script" uid="uid://uyva1b0c3c05" path="res://src/objects/battle/artifacts/items/scripts/artifact_overflow_chalice.gd" id="1_gfe2k"]
+
+[resource]
+script = ExtResource("1_gfe2k")
+id = "overflow_chalice"
+title = "Чаша переполнения"
+description = "Избыточное лечение усиливает вашу атаку в следующем ходу"
+metadata/_custom_type_script = "uid://uyva1b0c3c05"

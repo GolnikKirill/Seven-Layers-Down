@@ -17,6 +17,7 @@ var active_enemy: Enemy = null
 var enemies: Array[Enemy] = []
 var living_enemies: int = 0
 var is_acting: bool = false
+var boss_archetype: int = 0
 
 @export var combat_music: AudioStream
 
@@ -47,7 +48,13 @@ func _ready() -> void:
 	
 	MusicManager.play_music(combat_music, 1.5)
 	
-	
+func _update_enemy_element_hints() -> void:
+	for enemy in enemies:
+		if is_instance_valid(enemy):
+			if active_card:
+				enemy.show_element_hint(active_card)
+			else:
+				enemy.hide_element_hint()
 
 func set_active_card(new_card: Card) -> void:
 	# Если нажали на ту же карту — опускаем её
@@ -55,39 +62,58 @@ func set_active_card(new_card: Card) -> void:
 		active_card.is_picked_up = false
 		active_card.move_card_down()
 		active_card = null
+		_update_enemy_element_hints()
 		return
 	
 	# Опускаем предыдущую
 	if active_card:
 		active_card.is_picked_up = false 
 		active_card.move_card_down()
+		_update_enemy_element_hints()
 	
 	active_card = new_card
 	
 	if active_card:
 		active_card.is_picked_up = true
 		active_card.move_card_up()
+		_update_enemy_element_hints()
 		
-# --- ЛЕЧЕНИЕ (Карта Жизни) ---
+	# --- ЛЕЧЕНИЕ (Карта Жизни) ---
 	if active_card.card_attack and active_card.card_attack.is_heal:
 		_reset_enemy_selection()
 		_reset_discard_selection()
 		is_acting = true
-		await get_tree().create_timer(0.3).timeout # Ждем, пока карта поднимется
-	
+		await get_tree().create_timer(0.3).timeout
+		
 		if player:
-			player.heal(active_card.card_attack.damage)
+			var heal_amount: float = active_card.card_attack.damage
+			var overheal: float = max(0.0, (player.health + heal_amount) - player.max_health)
+			player.heal(heal_amount)
+			
+			# Если есть «Чаша Переполнения» и был избыточный отхил — заряжаем следующую атаку!
+			if overheal > 0.0:
+				for art in DataManager.player_artifacts:
+					if art is ArtifactOverflowChalice:
+						art.stored_overheal_bonus += overheal
+						_show_curse_warning("ЧАША ЗАРЯЖЕНА (+%d К АТАКЕ)" % roundi(art.stored_overheal_bonus))
+						var card_manager = player.get_node_or_null("CardManager")
+						if card_manager:
+							var is_atk: bool = not active_enemy.current_is_attacking if active_enemy else true
+							card_manager.refresh_hand_cards(is_atk, active_curse_debuff)
 		else:
 			push_error("ОШИБКА: player == null в Battle.gd!")
-		
+			
 		var _used_card_heal: Card = active_card
 		_after_card_is_used()
 		CardGlobalTools.card_is_used.emit(_used_card_heal)
 		is_acting = false
-		return # Выходим без траты хода (turn и is_turn_taken врагов не трогаем)
+		return
+
 
 	
 	_check_combat_trigger()
+	_check_discard_picked()
+
 		
 func set_active_enemy(new_enemy: Enemy) -> void:
 	if !new_enemy.is_alive or is_acting or new_enemy.is_turn_taken: return
@@ -104,10 +130,14 @@ func set_active_enemy(new_enemy: Enemy) -> void:
 	
 	active_enemy = new_enemy
 	if active_enemy:
-		var _turn = turn % len(active_enemy.move_set)
 		active_enemy.is_picked_up = true
-		active_enemy.update_turn_data(active_enemy.move_set[_turn], turn)
 		active_enemy.zoom_in()
+		
+		# Обновляем цифры карт в руке под стойку выбранного врага
+		var card_manager = player.get_node_or_null("CardManager")
+		if card_manager:
+			card_manager.refresh_hand_cards(not active_enemy.current_is_attacking, active_curse_debuff)
+
 	
 	_check_combat_trigger()
 
@@ -123,12 +153,24 @@ func _check_combat_trigger() -> void:
 		var curse_power: float = active_card.card_attack.damage
 		active_enemy.apply_curse(curse_power, turn)
 		
-		# Игрок получит 50% - 100% от силы проклятия в СЛЕДУЮЩЕМ раунде
-		var backlash: float = roundf(curse_power * 
-		randf_range(BalanceConfig.CURSE_BACKLASH_MIN, BalanceConfig.CURSE_BACKLASH_MAX))
-		pending_curse_debuff += backlash
+		# Базовый расчет отката (50% - 100%)
+		var backlash: float = curse_power * randf_range(
+			BalanceConfig.CURSE_BACKLASH_MIN,
+			BalanceConfig.CURSE_BACKLASH_MAX
+		)
 		
+		# Пропускаем откат через все активные артефакты
+		for art in DataManager.player_artifacts:
+			if art is ArtifactChaosPendulum:
+				art.base_curse_power = curse_power
+			backlash = art.on_curse_used(player, backlash)
+			
+		pending_curse_debuff += roundf(backlash)
 		_show_curse_warning("У этого будут последствия...")
+		for art in DataManager.player_artifacts:
+			if art is ArtifactVoidShard and player:
+				player.heal(art.HEAL_ON_VOID_PLAY)
+
 		
 		var used_curse_card: Card = active_card
 		_after_card_is_used()
@@ -140,25 +182,66 @@ func _check_combat_trigger() -> void:
 		return
 	# ------------------------------------------------------------------
 	
-	# 1. ЕДИНЫЙ РАСЧЕТ БОЯ ЧЕРЕЗ КАЛЬКУЛЯТОР И АРТЕФАКТЫ
-	var enemy_step = active_enemy.move_set[turn % active_enemy.move_set.size()]
-	var is_player_attacking = (turn % 2 == 0)
-	var artifacts = DataManager.player_artifacts # или откуда вы берете массив артефактов
+		# 1. ЕДИНЫЙ РАСЧЕТ БОЯ ЧЕРЕЗ КАЛЬКУЛЯТОР И АРТЕФАКТЫ
+	var enemy_step = active_enemy.move_set[active_enemy.current_step_index]
+	var is_player_attacking: bool = not active_enemy.current_is_attacking
+	var artifacts = DataManager.player_artifacts
+	
+	var has_metronome: bool = artifacts.any(func(a): return a is ArtifactMetronome)
+	var boss_requires_timing: bool = active_enemy.get("requires_timing_minigame") == true
 	
 	var ctx: DamageContext
+	
+	# СЦЕНАРИЙ А: ИГРОК АТАКУЕТ (Тайминг срабатывает, если есть артефакт Метроном)
 	if is_player_attacking:
-		ctx = CombatCalculator.calculate(active_card.card_attack, 
-		enemy_step, true, artifacts, active_curse_debuff)
-		active_enemy.take_damage(ctx.final_damage, ctx.is_critical) # Передаем готовый урон!
+		var atk_timing_mult: float = 1.0
+		if has_metronome:
+			atk_timing_mult = await _run_timing_minigame(340.0, "УСИЛЬ УДАР!")
+			
+		ctx = CombatCalculator.calculate(active_card.card_attack, enemy_step, true, artifacts, active_curse_debuff)
+		ctx.attack_value *= atk_timing_mult
+		ctx.final_damage = max(0, roundi(ctx.attack_value - ctx.defense_value))
+		active_enemy.take_damage(ctx.final_damage, ctx.is_critical)
+		
+		# Разряжаем Перчатку Алхимика (и Чашу Переполнения) после удара
+		for art in artifacts:
+			if art is ArtifactAlchemistGlove:
+				art.stored_bonus = 0.0
+			elif art is ArtifactOverflowChalice:
+				art.stored_overheal_bonus = 0.0
+
+
+		
+		# Если это Зеркальные Стражи — босс перенимает стихию удара игрока!
+		if DataManager.current_room_number >= 11 and boss_archetype == 1 and active_enemy.is_alive:
+			var cur_step = active_enemy.move_set[active_enemy.current_step_index]
+			cur_step.element = active_card.card_attack.element
+			active_enemy._refresh_intent_ui()
+
+		
+	# СЦЕНАРИЙ Б: ИГРОК ЗАЩИЩАЕТСЯ (Тайминг срабатывает, если это Босс с механикой парирования!)
 	else:
-		ctx = CombatCalculator.calculate(enemy_step, 
-		active_card.card_attack, false, artifacts, active_curse_debuff)
+		var def_timing_mult: float = 1.0
+		if boss_requires_timing:
+			def_timing_mult = await _run_timing_minigame(420.0, "ПАРИРУЙ!")
+
+			
+		ctx = CombatCalculator.calculate(enemy_step, active_card.card_attack, false, artifacts, active_curse_debuff)
+		# Применяем множитель парирования (1.2x при попадании или 0.8x при промахе) к защите игрока!
+		ctx.defense_value *= def_timing_mult
+		ctx.final_damage = max(0, roundi(ctx.attack_value - ctx.defense_value))
+		
 		active_enemy.play_attack_animation()
 		player.take_damage(ctx.final_damage, ctx.is_critical)
 		
-		# Вызываем хук защиты для всех артефактов (например, для Шипастого бастиона)
 		for art in artifacts:
 			art.on_player_defended(player, active_enemy, ctx.final_damage)
+
+	if active_card.is_temporary:
+		for art in DataManager.player_artifacts:
+			if art is ArtifactVoidShard and player:
+				player.heal(art.HEAL_ON_VOID_PLAY)
+
 	
 	# 2. ПРОВЕРКА ПОБЕДЫ ИЛИ ПОРАЖЕНИЯ
 	if await _check_battle_end():
@@ -177,6 +260,19 @@ func _check_combat_trigger() -> void:
 	_reset_enemy_selection()
 	is_acting = false
 
+## Запускает мини-игру тайминга в свободном коридоре по центру экрана и возвращает множитель (1.2 или 0.8).
+func _run_timing_minigame(cursor_speed: float, prompt_text: String = "ЖМИ В ЗОНУ!") -> float:
+	var bar: TimingBar = load(FilePath.TIMING_BAR_SCENE).instantiate()
+	popup_layer.add_child(bar)
+	bar.speed = cursor_speed
+	bar.set_prompt(prompt_text)
+	bar.position = Vector2(
+		(get_viewport_rect().size.x - bar.size.x) / 2.0,
+		get_viewport_rect().size.y * 0.54
+	)
+	return await bar.timing_finished
+
+
 
 func _check_discard_picked():
 	if !active_card or discard.is_turn_taken:return 
@@ -188,14 +284,29 @@ func _check_discard_picked():
 	
 	if active_card and discard.is_picked:
 		is_acting = true
-		discard.is_turn_taken=true
+		discard.is_turn_taken = true
 		discard.play_damage_flash()
+		
+		# Активируем Перчатку Алхимика при сбросе карты
+		for art in DataManager.player_artifacts:
+			if art is ArtifactAlchemistGlove:
+				art.stored_bonus += art.BONUS_PER_DISCARD
+				_show_curse_warning("АЛХИМИЯ: +%d К АТАКЕ" % roundi(art.stored_bonus))
+				
 		var _used_card: Card = active_card
 		_reset_discard_selection()
 		_after_card_is_used()
 		CardGlobalTools.card_is_used.emit(_used_card)
+		
+		# Обновляем цифры карт в руке, чтобы показать накопленный бонус
+		var card_manager = player.get_node_or_null("CardManager")
+		if card_manager:
+			var is_atk: bool = not active_enemy.current_is_attacking if active_enemy else true
+			card_manager.refresh_hand_cards(is_atk, active_curse_debuff)
+			
 		await get_tree().create_timer(0.5).timeout
-		is_acting=false
+		is_acting = false
+
 
 func _input(event: InputEvent) -> void:
 	if is_acting: return
@@ -226,6 +337,33 @@ func create_enemies(tier: int, min_level: int, max_level: int, min_enemy_amount:
 		new_enemy.level = random_level
 		add_child(new_enemy)
 		enemies.append(new_enemy)
+		# Если это финальная комната (11 этаж) — превращаем врагов в парных боссов!
+		if DataManager.current_room_number >= 11:
+			if i == 0:
+				boss_archetype = randi_range(0, 2)
+				var boss_names = ["БЛИЗНЕЦЫ КРОВИ", "ЗЕРКАЛЬНЫЕ СТРАЖИ", "СИНХРОННЫЙ МОНОЛИТ"]
+				_show_curse_warning("БОСС: " + boss_names[boss_archetype])
+				
+			new_enemy.set("requires_timing_minigame", true)
+			
+			match boss_archetype:
+				0: # Близнецы Крови: оба начинают с атаки
+					new_enemy.current_is_attacking = true
+					new_enemy.next_is_attacking = false
+					if new_enemy.enemy_rect:
+						new_enemy.enemy_rect.modulate = Color(1.25, 0.8, 0.8)
+				1: # Зеркальные Стражи: перенимают стихию удара
+					if new_enemy.enemy_rect:
+						new_enemy.enemy_rect.modulate = Color(0.8, 0.95, 1.35)
+				2: # Синхронный Монолит: первый атакует (+15%), второй защищает (+20% щит)
+					new_enemy.current_is_attacking = (i == 0)
+					new_enemy.next_is_attacking = not new_enemy.current_is_attacking
+					for step in new_enemy.move_set:
+						step.damage *= (1.15 if i == 0 else 1.20)
+					if new_enemy.enemy_rect:
+						new_enemy.enemy_rect.modulate = Color(1.3, 1.2, 0.8)
+						
+			new_enemy._refresh_intent_ui()
 	living_enemies = enemies.size()
 	_update_enemy_ui()
 	
@@ -276,6 +414,7 @@ func _after_card_is_used() -> void:
 	if active_card:
 		active_card.is_picked_up = false
 		active_card = null
+		_update_enemy_element_hints()
 
 
 func _reset_card_selection() -> void:
@@ -283,11 +422,10 @@ func _reset_card_selection() -> void:
 		active_card.is_picked_up = false
 		active_card.move_card_down()
 		active_card = null
+		_update_enemy_element_hints()
 
 func _reset_enemy_selection() -> void:
 	if active_enemy:
-		var _turn = turn % len(active_enemy.move_set)
-		active_enemy.update_turn_data(active_enemy.move_set[_turn], turn)
 		active_enemy.is_picked_up = false
 		active_enemy.zoom_out()
 		active_enemy = null
@@ -312,6 +450,7 @@ func _on_victory() -> void:
 	var scene_path: String = FilePath.RUN_COMPLETE_SCENE if DataManager.current_room_number >= 11 else FilePath.VICTORY_SCENE
 	var victory_screen = load(scene_path).instantiate()
 	popup_layer.add_child(victory_screen)
+
 
 
 
@@ -353,6 +492,11 @@ func _check_battle_end() -> bool:
 				for art in DataManager.player_artifacts:
 					art.on_enemy_killed(player, enemy)
 					
+				# Механика парного босса: выживший напарник впадает в ярость!
+				if DataManager.current_room_number >= 11 and boss_archetype==0:
+					_enrage_surviving_boss()
+
+					
 	living_enemies = alive_count
 	
 	# 3. Если кто-то из убитых врагов дал уровень — показываем окно выбора награды
@@ -384,35 +528,28 @@ func _show_pending_level_ups() -> void:
 
 
 func _advance_turn_if_all_acted() -> void:
-	# Проверяем, остались ли живые враги, которые еще не походили в этот раунд
 	for enemy in enemies:
-		if enemy.is_alive and !enemy.is_turn_taken:
-			return # Еще не все враги отыграли этот ход
-			
-	# Если все походили — переключаем фазу (Атака <-> Защита)
+		if enemy.is_alive and not enemy.is_turn_taken:
+			return
+
 	turn += 1
-	
 	active_curse_debuff = pending_curse_debuff
 	pending_curse_debuff = 0.0
-	
+
 	for enemy in enemies:
-		enemy.is_turn_taken = !enemy.is_alive
+		enemy.is_turn_taken = not enemy.is_alive
 		if enemy.is_alive:
-			enemy.clear_curse(turn) # Снимаем проклятие прошлого хода и возвращаем цвет
-			var step = enemy.move_set[turn % enemy.move_set.size()]
-			enemy.update_turn_data(step, turn)
+			enemy.clear_curse(turn)
+			enemy.advance_intent()
 	
 	var card_manager = player.card_manager
 	if card_manager:
-		card_manager.refresh_hand_cards(turn % 2 == 0, active_curse_debuff)
-		
-	for enemy in enemies:
-		enemy.is_turn_taken = !enemy.is_alive # Мертвые пропускают ход автоматически
-		if enemy.is_alive:
-			var step = enemy.move_set[turn % enemy.move_set.size()]
-			enemy.update_turn_data(step, turn)
+		# Если выделен враг — берем его стойку, иначе по умолчанию считаем фазу атаки
+		var is_atk: bool = not active_enemy.current_is_attacking if active_enemy else true
+		card_manager.refresh_hand_cards(is_atk, active_curse_debuff)
 	
 	discard.is_turn_taken = false
+
 
 ## Показывает атмосферное текстовое предупреждение при использовании проклятия.
 func _show_curse_warning(message: String) -> void:
@@ -494,8 +631,28 @@ func play_door_transition(next_scene_path: String = FilePath.GAME_MAP) -> void:
 	# 3. Запускаем ваш готовый переход SceneTransition (из scene_transition.tscn)
 	SceneTransition.change_scene(next_scene_path)
 
+func _enrage_surviving_boss() -> void:
+	for survivor in enemies:
+		if is_instance_valid(survivor) and survivor.is_alive and survivor.health >= 1:
+			# Лечим на 30% от макс. ХП и усиливаем все атаки/щиты на +25%
+			survivor.heal(survivor.max_health * 0.30)
+			for step in survivor.move_set:
+				step.damage *= 1.25
+			survivor._refresh_intent_ui()
+			
+			# Визуальное увеличение и багровое свечение ярости
+			var t = create_tween().set_parallel(true)
+			t.tween_property(survivor, "scale", Vector2(1.15, 1.15), 0.4).set_trans(Tween.TRANS_BACK)
+			if survivor.enemy_rect:
+				survivor.enemy_rect.modulate = Color(1.4, 0.75, 0.75)
+			_show_curse_warning("НАПАРНИК ВПАЛ В ЯРОСТЬ!")
+
 
 func _on_killall_pressed() -> void:
 	for i in enemies:
 		i.death()
-	_check_battle_end() 
+	await _check_battle_end() 
+
+
+func _on_help_button_pressed() -> void:
+	DataManager.toggle_rules()

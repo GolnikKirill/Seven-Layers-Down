@@ -10,10 +10,10 @@ config_version=5
 
 [application]
 
-config/name="UntitledCardGame"
+config/name="Seven Layers Down"
 run/main_scene="uid://qonw4p1wahyy"
 config/features=PackedStringArray("4.4", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="uid://ojbb4w2ivq0t"
 
 [autoload]
 

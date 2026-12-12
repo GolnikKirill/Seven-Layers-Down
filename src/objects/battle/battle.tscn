@@ -109,7 +109,18 @@ offset_left = 128.0
 offset_top = 24.0
 offset_right = 227.0
 offset_bottom = 55.0
+mouse_filter = 2
 text = "kill them all
 "
 
+[node name="HelpButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 94.0
+offset_right = 40.0
+offset_bottom = 131.0
+text = "?
+"
+
 [connection signal="pressed" from="killall" to="." method="_on_killall_pressed"]
+[connection signal="pressed" from="HelpButton" to="." method="_on_help_button_pressed"]

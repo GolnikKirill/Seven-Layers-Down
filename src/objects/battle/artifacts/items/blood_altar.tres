@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ArtifactBloodAltar" load_steps=2 format=3 uid="uid://cwux54f11huij"]
+
+[ext_resource type="Script" uid="uid://c87ty7nijajcx" path="res://src/objects/battle/artifacts/items/scripts/artifact_blood_altar.gd" id="1_fq5h4"]
+
+[resource]
+script = ExtResource("1_fq5h4")
+id = "blood_altar"
+title = "Кровавый Алтарь"
+description = "если здоровье<=50%, то +4 к атаке и защите"
+metadata/_custom_type_script = "uid://c87ty7nijajcx"

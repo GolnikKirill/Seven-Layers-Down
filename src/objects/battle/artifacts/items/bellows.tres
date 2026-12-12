@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ArtifactBellows" load_steps=2 format=3 uid="uid://csrjgvrojhha3"]
+
+[ext_resource type="Script" uid="uid://beperr25peook" path="res://src/objects/battle/artifacts/items/scripts/artifact_bellows.gd" id="1_tnu8m"]
+
+[resource]
+script = ExtResource("1_tnu8m")
+id = "bellows"
+title = "Кузнечный мех"
+description = "усиливает самую слабую боевую карту на +3 до конца боя"
+metadata/_custom_type_script = "uid://beperr25peook"

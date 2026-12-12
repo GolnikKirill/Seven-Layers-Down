@@ -62,8 +62,9 @@ const UNIVERSAL_INVENTORY: String ="res://src/objects/universal_inventory.tscn"
 ## Мобильное меню паузы
 const PAUSE_MENU: String ="res://src/objects/pause_menu.tscn"
 
-const RUN_COMPLETE_SCENE: String = "res://src/objects/battle/run_complete.tscn" # укажите ваш путь
+const RUN_COMPLETE_SCENE: String = "res://src/objects/battle/run_complete.tscn"
 
+const RULES_CHEAT_SHEET: String = "res://rules_cheat_sheet.tscn"
 
 
 # --- ГЛОБАЛЬНЫЕ СЦЕНЫ И ЭФФЕКТЫ (src/global_scripts/) ---
@@ -76,6 +77,8 @@ const MUSIC_MANAGER: String = "res://src/global_scripts/music_manager.tscn"
 
 ## Сцена плавного затемнения при переходе между экранами.
 const SCENE_TRANSITION: String = "res://src/global_scripts/scene_transition.tscn"
+
+const TIMING_BAR_SCENE: String="res://src/objects/battle/timing_bar.tscn"
 
 
 # --- ДИРЕКТОРИИ И ИКОНКИ ---

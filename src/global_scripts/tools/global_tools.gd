@@ -5,6 +5,11 @@ extends Node
 ## Боевые стихии образуют цикл: Water > Fire > Plant > Earth > Water.
 ## Life — лечение, Curse — проклятие.
 enum ElementType { Water, Fire, Plant, Earth, Life, Curse }
+var war_elements:Array[ElementType]=[
+	ElementType.Water,
+	ElementType.Fire,
+	ElementType.Plant,
+	ElementType.Earth]
 
 ## Вызывается при нажатии игрока на зону сброса для замены выбранной карты.
 @warning_ignore("unused_signal")

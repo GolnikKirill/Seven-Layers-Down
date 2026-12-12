@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3 uid="uid://qonw4p1wahyy"]
+[gd_scene load_steps=12 format=3 uid="uid://qonw4p1wahyy"]
 
 [ext_resource type="Script" uid="uid://ck15nl5fm38n4" path="res://src/objects/main_menu.gd" id="1_bcp2o"]
 [ext_resource type="AudioStream" uid="uid://bfl5o0sogq6s1" path="res://src/sounds/music/mainmenu.ogg" id="2_02uk5"]
@@ -12,9 +12,6 @@
 [sub_resource type="Curve" id="Curve_02uk5"]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.229437, 1), 0.0, 0.0, 0, 0, Vector2(0.588745, 1), 0.0, 0.0, 0, 0, Vector2(0.753247, 0.494382), 0.0, 0.0, 0, 0, Vector2(1, 0.0337079), 0.0, 0.0, 0, 0]
 point_count = 5
-
-[sub_resource type="Gradient" id="Gradient_l0oxy"]
-colors = PackedColorArray(1, 1, 1, 1, 0.517, 0.517, 0.517, 0.7)
 
 [sub_resource type="FontVariation" id="FontVariation_hx7se"]
 base_font = ExtResource("3_02uk5")
@@ -98,7 +95,6 @@ initial_velocity_max = 260.0
 scale_amount_max = 3.0
 scale_amount_curve = SubResource("Curve_02uk5")
 color = Color(0.55, 0.45, 0.65, 0.45)
-color_ramp = SubResource("Gradient_l0oxy")
 
 [node name="CageMainMenu" type="Sprite2D" parent="."]
 position = Vector2(133.605, 0)
@@ -149,3 +145,13 @@ bus = &"SFX"
 stream = ExtResource("7_d575b")
 bus = &"Ambient"
 parameters/looping = true
+
+[node name="HelpButton" type="Button" parent="."]
+offset_left = 313.0
+offset_top = 588.0
+offset_right = 345.0
+offset_bottom = 625.0
+text = "?
+"
+
+[connection signal="pressed" from="HelpButton" to="." method="_on_help_button_pressed"]

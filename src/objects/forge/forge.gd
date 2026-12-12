@@ -25,6 +25,11 @@ func _on_inv_pressed():
 	print("Переход в колоду")
 	DataManager.toggle_inventory()
 
-func _on_exit_pressed():
-	print("Выход на карту")
-	get_tree().change_scene_to_file(FilePath.GAME_MAP)
+func _on_exit_pressed() -> void:
+	if DataManager.total_upgrade_charges <= 0:
+		var room_num: int = DataManager.battle_room_number
+		if room_num >= DataManager.unlocked_level:
+			DataManager.unlocked_level = room_num + 1
+			
+	MusicManager.fade_out_and_stop(0.5)
+	SceneTransition.change_scene(FilePath.GAME_MAP)

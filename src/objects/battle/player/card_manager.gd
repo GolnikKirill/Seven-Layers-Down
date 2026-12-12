@@ -38,8 +38,11 @@ func _ready() -> void:
 		add_child(new_card)
 		new_card.hide()
 		deck.append(new_card)
-
-
+		
+	
+	for art in DataManager.player_artifacts:
+		art.on_battle_start(self)
+		
 	move_random_cards_from_deck()
 
 func update_hand_ui():
@@ -153,3 +156,21 @@ func sync_with_data_manager():
 			"power": card.power
 		})
 	print("DataManager синхронизирован. Карт в колоде: ", DataManager.active_deck_data.size())
+
+## Создает временную боевую карту (стихии 0..3) и замешивает её в боевую колоду на текущий бой.
+func add_temporary_combat_card(card_power: int) -> void:
+	var new_card: Card = card_scene.instantiate()
+	new_card.element = randi_range(0, 3) as GlobalTools.ElementType
+	
+	# Если у игрока есть Осколок Пустоты — усиливаем временную карту на +3
+	var void_bonus: int = 0
+	for art in DataManager.player_artifacts:
+		if art is ArtifactVoidShard:
+			void_bonus += roundi(art.TEMP_CARD_BONUS)
+			
+	new_card.power = card_power + void_bonus
+	add_child(new_card)
+	new_card.mark_as_temporary()
+	new_card.hide()
+	deck.append(new_card)
+	deck.shuffle()
